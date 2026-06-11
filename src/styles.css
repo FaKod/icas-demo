@@ -1,0 +1,360 @@
+/* ------------------------------------------------------------------ *
+ * Classic X11 / OSF-Motif / CDE look: gray faces, chiseled 3D bevels  *
+ * (light top-left, dark bottom-right), sharp corners, Helvetica +     *
+ * fixed fonts. Raised widgets press in (sunken) when active.          *
+ * ------------------------------------------------------------------ */
+:root {
+  --face: #b9b9b9; /* widget face gray */
+  --face-lit: #c9c9c9; /* hovered / lighter face */
+  --well: #9a9a9a; /* sunken well (selects, logs, metrics) */
+  --light: #ffffff; /* top-left bevel highlight */
+  --shadow: #7c7c7c; /* bottom-right bevel shadow */
+  --darkshadow: #3d3d3d; /* outer dark edge */
+  --desktop: #5b6470; /* X root-window backdrop */
+  --titlebar: #2f5d86; /* active title-bar steel blue */
+  --titlebar-lit: #6a93ba;
+  --text: #000000;
+  --muted: #404040;
+  --accent: #00008b; /* Motif default select blue */
+  --danger: #a40000;
+  --ok: #1d6b1d;
+  font-family: Helvetica, Arial, 'Nimbus Sans', sans-serif;
+  font-size: 13px;
+}
+
+* { box-sizing: border-box; }
+
+html, body, #root { height: 100%; margin: 0; }
+
+body {
+  background: var(--desktop);
+  color: var(--text);
+}
+
+/* Raised (outset) and sunken (inset) Motif bevels, reused everywhere. */
+.raised,
+.sidebar,
+button,
+.metric,
+.conflict-item,
+.option,
+header.topbar {
+  border: 1px solid;
+  border-color: var(--light) var(--darkshadow) var(--darkshadow) var(--light);
+  box-shadow: inset 1px 1px 0 var(--light), inset -1px -1px 0 var(--shadow);
+}
+.sunken,
+select,
+.log,
+.detail dl,
+.replay-bar input[type='range'] {
+  border: 1px solid;
+  border-color: var(--shadow) var(--light) var(--light) var(--shadow);
+  box-shadow: inset 1px 1px 0 var(--darkshadow), inset -1px -1px 0 var(--light);
+}
+
+.app {
+  display: grid;
+  grid-template-columns: 1fr 360px;
+  grid-template-rows: auto 1fr;
+  grid-template-areas:
+    'header header'
+    'map sidebar';
+  height: 100vh;
+  background: var(--face);
+  border: 2px solid;
+  border-color: var(--light) var(--darkshadow) var(--darkshadow) var(--light);
+}
+
+/* Header now stacks the iCAS status strip over the simulation controls. */
+header.topbar {
+  grid-area: header;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  margin: 3px;
+  background: var(--face);
+}
+header.topbar .controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 4px 6px;
+}
+
+/* iCAS status / menu strip (see Docs/icas.jpg). */
+.statusbar {
+  font-family: 'DejaVu Sans Mono', 'Liberation Mono', 'Courier New', monospace;
+  font-size: 11px;
+  background: #b5bccb;
+  color: #1a2438;
+  border-bottom: 1px solid var(--shadow);
+}
+.sb-row {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  padding: 1px 4px;
+  border-bottom: 1px solid #9aa2b3;
+}
+.sb-row:last-child { border-bottom: 0; }
+.sb-tag {
+  background: #2f5d86;
+  color: #fff;
+  padding: 1px 6px;
+  font-weight: 700;
+  margin-right: 4px;
+}
+.sb-item {
+  padding: 1px 7px;
+  border-right: 1px solid #9aa2b3;
+  white-space: nowrap;
+}
+.sb-strong { padding: 1px 7px; font-weight: 700; white-space: nowrap; }
+.sb-clock {
+  padding: 1px 8px;
+  margin: 0 4px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  background: #1a2438;
+  color: #d7e3ff;
+}
+.sb-spacer { flex: 1; }
+
+.map-area {
+  grid-area: map;
+  position: relative;
+  margin: 0 0 3px 3px;
+  border: 1px solid;
+  border-color: var(--shadow) var(--light) var(--light) var(--shadow);
+}
+/* Pale iCAS radar canvas (see Docs/icas.jpg) — no street basemap. */
+.leaflet-container { height: 100%; width: 100%; background: #e7e5f1; }
+
+/* Aircraft data-block labels — navy monospace floating on the radar (labels.png). */
+.ac-label {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  font-family: 'DejaVu Sans Mono', 'Liberation Mono', 'Courier New', monospace;
+  font-size: 11px;
+  line-height: 1.15;
+  color: #16306b;
+  white-space: nowrap;
+  text-align: left;
+  text-shadow: 0 0 2px #e7e5f1, 0 0 2px #e7e5f1; /* legibility over lines */
+  pointer-events: none;
+}
+.ac-label .db-l1,
+.ac-label .db-l2,
+.ac-label .db-l3 { display: block; }
+.ac-label strong { font-weight: 700; }
+/* Cleared/clearance fields highlighted as on the reference label. */
+.ac-label .db-appr,
+.ac-label .db-rwy { color: #2e7d32; font-weight: 700; }
+.ac-label .db-clr { color: #6b4e00; }
+.ac-label .db-sec { color: #5b4ba0; }
+.ac-label .db-fix { color: #1a6a8c; }
+.ac-label.conflict { color: var(--danger); }
+.ac-label.conflict strong { color: var(--danger); }
+.ac-label.conflict .db-appr,
+.ac-label.conflict .db-rwy,
+.ac-label.conflict .db-clr,
+.ac-label.conflict .db-sec,
+.ac-label.conflict .db-fix { color: var(--danger); }
+
+/* Radar-target diamond (Radarziel). */
+.radar-target {
+  width: 9px;
+  height: 9px;
+  background: #16306b;
+  transform: rotate(45deg);
+  border: 1px solid #e7e5f1;
+}
+.radar-target.conflict { background: var(--danger); }
+
+/* Sector code labels on the reticle. */
+.sector-code {
+  font-family: 'DejaVu Sans Mono', 'Courier New', monospace;
+  font-size: 11px;
+  font-weight: 700;
+  color: #6a74a8;
+  text-align: center;
+  text-shadow: 0 0 2px #e7e5f1;
+  pointer-events: none;
+}
+/* Named fixes. */
+.fix-marker {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  pointer-events: none;
+}
+.fix-marker .fix-sym { color: #5566aa; font-size: 11px; line-height: 1; }
+.fix-marker .fix-name {
+  font-family: 'DejaVu Sans Mono', 'Courier New', monospace;
+  font-size: 9px;
+  color: #5b6aa0;
+  text-shadow: 0 0 2px #e7e5f1;
+}
+
+.sidebar {
+  grid-area: sidebar;
+  overflow-y: auto;
+  background: var(--face);
+  padding: 10px;
+  margin: 0 3px 3px 3px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* Controls */
+select, button {
+  color: var(--text);
+  border-radius: 0;
+  padding: 4px 10px;
+  font-family: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+button {
+  background: var(--face);
+  font-weight: 700;
+}
+select { background: #fff; }
+button:hover { background: var(--face-lit); }
+button:active {
+  border-color: var(--shadow) var(--light) var(--light) var(--shadow);
+  box-shadow: inset 1px 1px 0 var(--darkshadow), inset -1px -1px 0 var(--light);
+  padding: 5px 9px 3px 11px; /* nudge to feel pressed */
+}
+button:disabled { color: var(--shadow); text-shadow: 1px 1px 0 var(--light); cursor: not-allowed; }
+button.primary { background: var(--titlebar); color: #fff; }
+button.primary:hover { background: var(--titlebar-lit); }
+
+.dashboard { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.metric {
+  background: var(--face);
+  padding: 8px 10px;
+}
+.metric .value {
+  font-family: 'DejaVu Sans Mono', 'Courier New', monospace;
+  font-size: 22px;
+  font-weight: 700;
+}
+.metric .label {
+  font-size: 10px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.section-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text);
+  margin: 0 0 4px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.conflict-item {
+  background: var(--face);
+  padding: 7px 8px;
+  margin-bottom: 8px;
+  cursor: pointer;
+}
+.conflict-item:hover { background: var(--face-lit); }
+.conflict-item.selected {
+  background: #c9d6e4;
+  border-color: var(--shadow) var(--light) var(--light) var(--shadow);
+  box-shadow: inset 1px 1px 0 var(--darkshadow), inset -1px -1px 0 var(--light);
+}
+.conflict-item .pair { font-weight: 700; }
+.conflict-item .meta { font-size: 12px; color: var(--muted); }
+
+.detail dl {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 8px;
+  font-size: 13px;
+  margin: 0;
+  padding: 6px 8px;
+  background: var(--well);
+}
+.detail dt { color: var(--muted); }
+.detail dd {
+  margin: 0;
+  text-align: right;
+  font-family: 'DejaVu Sans Mono', 'Courier New', monospace;
+}
+
+.option {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: var(--face);
+  padding: 5px 8px;
+  margin-bottom: 6px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.option:hover { background: var(--face-lit); }
+.option.resolves { background: #c2d8c2; }
+.option .sep {
+  color: var(--muted);
+  font-size: 12px;
+  font-family: 'DejaVu Sans Mono', 'Courier New', monospace;
+}
+
+.log {
+  font-family: 'DejaVu Sans Mono', 'Courier New', monospace;
+  font-size: 12px;
+  max-height: 220px;
+  overflow-y: auto;
+  background: #ededed;
+  padding: 4px 6px;
+}
+.log .entry { padding: 2px 0; border-bottom: 1px solid #cfcfcf; }
+.log .t { color: var(--muted); margin-right: 6px; }
+.badge {
+  font-size: 10px;
+  font-family: Helvetica, Arial, sans-serif;
+  padding: 0 5px;
+  border-radius: 0;
+  margin-left: 6px;
+  border: 1px solid;
+  border-color: var(--light) var(--shadow) var(--shadow) var(--light);
+}
+.badge.conflict_detected { background: #e7c3c3; color: var(--danger); }
+.badge.conflict_resolved { background: #c2d8c2; color: var(--ok); }
+.badge.flight_started, .badge.flight_ended { background: #c9d6e4; color: var(--accent); }
+.badge.resolution_proposed { background: #e6dcae; color: #6b5300; }
+
+.replay-bar { display: flex; align-items: center; gap: 8px; }
+.replay-bar input[type='range'] { flex: 1; background: var(--well); height: 18px; padding: 0 2px; }
+
+.clock {
+  font-family: 'DejaVu Sans Mono', 'Courier New', monospace;
+  font-variant-numeric: tabular-nums;
+  color: #d7e3ff;
+  font-size: 13px;
+  padding: 2px 8px;
+  border: 1px solid;
+  border-color: var(--darkshadow) var(--shadow) var(--shadow) var(--darkshadow);
+  background: #1a2438;
+}
+/* First clock-like status pushes the rest to the right edge of the title bar. */
+.clock:first-of-type { margin-left: auto; }
+
+.live-error {
+  font-size: 12px;
+  font-weight: 700;
+  color: #ffd7d5;
+  background: var(--danger);
+  padding: 2px 8px;
+  border: 1px solid;
+  border-color: var(--light) var(--darkshadow) var(--darkshadow) var(--light);
+}
